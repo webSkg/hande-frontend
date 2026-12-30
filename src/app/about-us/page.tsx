@@ -1,2 +1,5 @@
-import ContentPage from "@/components/ContentPage";
-export default function Page() { return <ContentPage pageKey="about-us" />; }
+import { redirect } from "next/navigation";
+
+export default function Page() {
+  redirect("/about");
+}

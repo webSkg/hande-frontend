@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import type { GalleryPageData } from "./gallery";
 
 type Summary = { id: string; title: string; slug: string; description: string };
 type Cause = Summary & {
@@ -20,8 +21,20 @@ export type HomeData = {
   causes: Omit<Cause, "content" | "location">[];
 };
 
+export type AboutCopy = {
+  heading:string; intro:string; photo:string; photoDescription:string; story:string; mission:string;
+  objectives:string; team:string; csrTitle:string; csrIntro:string; areas:string[]; budgets:string[];
+  genZLabel:string; genZHeading:string; genZLead:string; genZIntro:string; genZFocus:string;
+  genZAreas:string; genZAction:string; genZVision:string; genZBelief:string;
+};
+export function getAbout() { return readPublic<AboutCopy>("about"); }
+
 export function getHomeData() {
   return readPublic<HomeData>("home");
+}
+
+export function getGalleryPage() {
+  return readPublic<GalleryPageData>("gallery", { page: "1" });
 }
 
 export function getSiteData<T>(section: string, params: Record<string, string> = {}) {

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ShieldCheck, Landmark, FileCheck2 } from "lucide-react";
 import { getHomeData, type HomeData } from "@/lib/site-data";
+import { responsiveImage } from "@/lib/responsive-image";
 import HeroSlideshow from "@/components/HeroSlideshow";
 
 
@@ -10,14 +11,7 @@ export default function Home() {
 		<main className="home-page">
 			<section className="hero-premium">
 				<div className="hero-copy">
-					<p className="eyebrow">Environment, health &amp; education</p>
-					<h1>
-						Creating dignity through <em>lasting change.</em>
-					</h1>
-					<p className="hero-description">
-						HEMT works with communities across India to expand access to education, essential health
-						support, and sustainable livelihoods.
-					</p>
+					<h1 className="sr-only">Creating dignity through lasting change.</h1>
 					<div className="hero-actions">
 						<Link href="/donate" className="button-main">
 							Donate to HEMT
@@ -222,7 +216,14 @@ function Campaigns({ data, pending = false }: { data: HomeData | null; pending?:
 								return (
 									<article className="campaign-card" key={cause.id}>
 										<div className="campaign-media">
-											{typeof cause.featuredImage === "string" && cause.featuredImage ? <img loading="lazy" decoding="async" src={cause.featuredImage} alt={cause.title} /> : null}
+											{cause.featuredImage && (
+												// The CMS image CDN provides the responsive sizes directly.
+												// eslint-disable-next-line @next/next/no-img-element
+												<img
+													{...responsiveImage(cause.featuredImage, "(max-width: 760px) calc(100vw - 32px), (max-width: 1240px) calc(33.333vw - 28px), 385px")}
+													loading="lazy" decoding="async" fetchPriority="low" alt={cause.title}
+												/>
+											)}
 											<span>{cause.status}</span>
 										</div>
 										<div className="campaign-body">

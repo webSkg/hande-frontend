@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import CmsPreview from "./CmsPreview";
 
 type Story = {
   id?: string;
@@ -81,7 +82,7 @@ export default function SuccessStoriesManager({ stories, onChanged }: { stories:
         </div>
         <label>Short public story<textarea value={editing.summary} onChange={(event) => setEditing({ ...editing, summary: event.target.value })} /></label>
         <div className="story-upload-row">
-          <div className="team-photo-upload"><input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, "photo"); event.currentTarget.value = ""; }} /><button type="button" className="cms-button" onClick={() => photoRef.current?.click()} disabled={uploading !== null}>{uploading === "photo" ? "Uploading photo…" : editing.imageUrl ? "Replace photo" : "Upload photo"}</button>{editing.imageUrl && <img src={editing.imageUrl} alt="Story photo preview" />}</div>
+          <div className="team-photo-upload"><input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, "photo"); event.currentTarget.value = ""; }} /><button type="button" className="cms-button" onClick={() => photoRef.current?.click()} disabled={uploading !== null}>{uploading === "photo" ? "Uploading photo…" : editing.imageUrl ? "Replace photo" : "Upload photo"}</button>{editing.imageUrl && <CmsPreview src={editing.imageUrl} alt="Story photo preview" width={150} height={112} />}</div>
           <div className="story-pdf-upload"><input ref={pdfRef} type="file" accept="application/pdf" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, "pdf"); event.currentTarget.value = ""; }} /><button type="button" className="cms-button" onClick={() => pdfRef.current?.click()} disabled={uploading !== null}>{uploading === "pdf" ? "Uploading PDF…" : editing.detailPdfUrl ? "Replace details PDF" : "Upload consent-approved details PDF"}</button>{editing.detailPdfUrl && <span>PDF attached for public access after publication.</span>}</div>
         </div>
         <label className="story-consent-check"><input type="checkbox" checked={editing.consentConfirmed} onChange={(event) => setEditing({ ...editing, consentConfirmed: event.target.checked })} /><span>I confirm that informed written permission covers public publication of the story, photo, identifying details and PDF, and that the uploaded PDF is approved for public access.</span></label>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createUpiQr, UPI_ID, UPI_URI } from "@/lib/upi";
-import { ShieldCheck, LockKeyhole, Landmark, Heart, HeartHandshake, Globe2, QrCode, CreditCard, Building2, Copy, Check, ExternalLink } from "lucide-react";
+import { ArrowRight, Building2, Check, ChevronDown, Copy, CreditCard, ExternalLink, QrCode, ShieldCheck } from "lucide-react";
 
 declare global {
   interface Window { Razorpay: new (options: Record<string, unknown>) => { open: () => void } }
@@ -36,15 +36,17 @@ export default function DonationForm({ causes = [], initialCauseId = "", razorpa
   const [phone,setPhone] = useState("");
   const [dedication,setDedication] = useState("");
   const [anonymous,setAnonymous] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [consent,setConsent] = useState(false);
   const [message,setMessage] = useState("");
   const [loading,setLoading] = useState(false);
   const [causeId,setCauseId] = useState(initialCauseId);
   const [pan,setPan] = useState("");
-  const [paymentMode,setPaymentMode] = useState<PaymentMode>("RAZORPAY");
+  const [paymentMode,setPaymentMode] = useState<PaymentMode>("UPI_QR");
   const [manualDonation,setManualDonation] = useState<ManualDonation|null>(null);
-  const upiPanel = useRef<HTMLDivElement>(null);
+  const instructions = useRef<HTMLElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const returningToForm = useRef(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [paymentComplete,setPaymentComplete] = useState(false);
   const [copied,setCopied] = useState("");
@@ -57,14 +59,23 @@ export default function DonationForm({ causes = [], initialCauseId = "", razorpa
   const showUpiQr = manualDonation?.paymentMode === "UPI_QR";
 
   useEffect(() => {
-    if (!showUpiQr) return;
-    upiPanel.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    if (!manualDonation) {
+      if (returningToForm.current) {
+        returningToForm.current = false;
+        form.current?.focus({preventScroll:true});
+        window.scrollTo({top:0, behavior:"instant"});
+      }
+      return;
+    }
+    instructions.current?.focus({preventScroll:true});
+    instructions.current?.scrollIntoView({block:"start", behavior:"instant"});
+    if (manualDonation.paymentMode !== "UPI_QR") return;
     let active = true;
     createUpiQr()
       .then((dataUrl) => { if (active) setQrDataUrl(dataUrl); })
       .catch(() => { if (active) setQrDataUrl(""); });
     return () => { active = false; };
-  }, [showUpiQr]);
+  }, [manualDonation]);
 
   async function copyValue(label:string,value:string) {
     try {
@@ -148,108 +159,50 @@ export default function DonationForm({ causes = [], initialCauseId = "", razorpa
           }
         },
         modal:{ondismiss:()=>setLoading(false)},
-        theme:{color:"#17362c"},
+        theme:{color:"#025383"},
       });
       checkout.open(); setLoading(false);
     }catch{setMessage("Unable to prepare the donation. Please try again.");setLoading(false)}
   }
 
   function choosePaymentMode(mode:PaymentMode){
-    if (mode !== paymentMode) setDetailsOpen(mode !== "UPI_QR");
+    if (mode === "UPI_QR") setDetailsOpen(false);
     setPaymentMode(mode);
     if(mode!=="RAZORPAY")setAnonymous(false);
     setMessage("");
   }
 
-  const amountCards = [
-    {value:500,label:"Helping hand"},
-    {value:1000,label:"Most loved"},
-    {value:2500,label:"Big heart"},
-    {value:5000,label:"Champion"},
-  ];
+  function startAnotherDonation() {
+    returningToForm.current = true;
+    setManualDonation(null);
+    setConsent(false);
+    setQrDataUrl(null);
+    if (paymentMode === "UPI_QR") setDetailsOpen(false);
+    setPaymentComplete(false);
+    setReferenceSaved(false);
+    setTransactionReference("");
+    setMessage("");
+  }
 
-  return (
-    <form className="donation-form" onSubmit={submit}>
-      <div className="donation-form-head">
-        <div><p className="donation-kicker">Give with love</p><h2>Two taps. Real change.</h2></div>
-        <span className="secure-badge"><LockKeyhole size={14}/> Secure</span>
-      </div>
+  const modes = [
+    {id:"UPI_QR", label:"UPI QR", hint:"Scan or open your UPI app", Icon:QrCode},
+    {id:"BANK_TRANSFER", label:"Bank transfer", hint:"NEFT, IMPS or RTGS", Icon:Building2},
+    {id:"RAZORPAY", label:"Razorpay", hint:"Cards, UPI or net banking", Icon:CreditCard},
+  ] as const;
+  const amountLabel = "₹" + (selectedAmount || 0).toLocaleString("en-IN");
+  const submitLabel = paymentMode === "UPI_QR" ? "Show UPI QR" :
+    paymentMode === "BANK_TRANSFER" ? "Show bank details" : "Pay with Razorpay";
 
-      <section className="donation-step">
-        <div className="step-heading"><span>1</span><strong>Choose a cause</strong><small>One or more</small></div>
-        <div className="cause-chips">
-          <button type="button" className={!causeId ? "selected" : ""} onClick={()=>setCauseId("")}><Globe2 size={14}/> All causes</button>
-          {causes.map((cause)=>(
-            <button type="button" className={causeId===cause.id ? "selected" : ""} onClick={()=>setCauseId(cause.id)} key={cause.id}><Heart size={14}/> {cause.title}</button>
-          ))}
+  if (manualDonation) return (
+    <section className="manual-payment-panel" ref={instructions} tabIndex={-1} aria-label="Payment instructions">
+        <div className="manual-payment-heading">
+          <span className="manual-payment-icon">{showUpiQr ? <QrCode size={20}/> : <Building2 size={20}/>}</span>
+          <div><p>Donation amount</p><h2>₹{manualDonation.amount.toLocaleString("en-IN")}</h2></div>
+          <span className="pending-badge">Pending verification</span>
         </div>
-      </section>
-
-      <section className="donation-step">
-        <div className="step-heading"><span>2</span><strong>Pick your gift</strong></div>
-        <div className="gift-amounts">
-          {amountCards.map((item)=>(
-            <button type="button" className={!customAmount && amount===item.value ? "selected" : ""} onClick={()=>{setAmount(item.value);setCustomAmount("")}} key={item.value}>
-              <b><Heart size={13} fill="currentColor"/> ₹{item.value.toLocaleString("en-IN")}</b>
-              <small>{item.label}</small>
-            </button>
-          ))}
-        </div>
-        <label className="custom-amount"><span>Other amount ₹</span><input type="number" min="1" step="1" value={customAmount} onChange={e=>setCustomAmount(e.target.value)} placeholder="e.g. 3000" /></label>
-      </section>
-
-      <section className="donation-step payment-method-step">
-        <div className="step-heading"><span>3</span><strong>Choose how to pay</strong></div>
-        <div className="payment-methods" role="radiogroup" aria-label="Payment method">
-          <button type="button" role="radio" aria-checked={paymentMode==="RAZORPAY"} className={paymentMode==="RAZORPAY"?"selected":""} onClick={()=>choosePaymentMode("RAZORPAY")}><CreditCard size={19}/><span><strong>Secure gateway</strong><small>Cards, UPI &amp; more</small></span></button>
-          <button type="button" role="radio" aria-checked={paymentMode==="UPI_QR"} className={paymentMode==="UPI_QR"?"selected":""} onClick={()=>choosePaymentMode("UPI_QR")}><QrCode size={19}/><span><strong>Scan UPI QR</strong><small>Pay with any UPI app</small></span></button>
-          <button type="button" role="radio" aria-checked={paymentMode==="BANK_TRANSFER"} className={paymentMode==="BANK_TRANSFER"?"selected":""} onClick={()=>choosePaymentMode("BANK_TRANSFER")}><Building2 size={19}/><span><strong>Bank transfer</strong><small>NEFT / IMPS / RTGS</small></span></button>
-        </div>
-        {razorpayTestMode&&paymentMode==="RAZORPAY"&&<p className="razorpay-test-note" role="note">Razorpay test mode: scanning its QR with a real UPI app may show “invalid QR.” To simulate a successful UPI payment, choose the UPI ID option in Checkout and enter <strong>success@razorpay</strong>. Test payments do not move real money; live keys are required to collect actual donations.</p>}
-      </section>
-
-      <details className="donor-details mb-3" open={detailsOpen} onToggle={e => setDetailsOpen(e.currentTarget.open)}>
-        <summary>
-          Donor details{paymentMode === "UPI_QR" && " (optional)"}
-          {paymentMode === "BANK_TRANSFER" && <span>Name required for bank transfers</span>}
-          {paymentMode === "RAZORPAY" && anonymous && <span>Optional for anonymous giving</span>}
-        </summary>
-        <fieldset className="donor-fields min-w-0" disabled={skipDetails}>
-          <label>Full name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name" required={paymentMode==="BANK_TRANSFER"} /></label>
-          <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" /></label>
-          <label>Mobile number<input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Optional" /></label>
-          <label>PAN <span className="pan-field-note">Optional · needed only for eligible tax receipts</span><input value={pan} onChange={e=>setPan(e.target.value.toUpperCase().replace(/\s/g,""))} placeholder="ABCDE1234F" autoComplete="off" maxLength={10} pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="Enter a valid 10-character PAN, or leave blank." /><span className="pan-privacy-note">If provided, PAN is encrypted before database storage and displayed only in masked form to HEMT admins.</span></label>
-          <label>Dedication or message<textarea value={dedication} onChange={e=>setDedication(e.target.value)} placeholder="Optional dedication or message" /></label>
-        </fieldset>
-      </details>
-
-      {paymentMode==="RAZORPAY"&&<label className="checkbox-label"><input type="checkbox" checked={anonymous} onChange={e=>setAnonymous(e.target.checked)} /> Make this an anonymous donation</label>}
-
-      <div className="tax-notice">
-        <Landmark size={20}/>
-        {paymentMode === "UPI_QR" ? (
-          <div><strong>80G receipt</strong><p>You can skip donor details. For an 80G receipt, add your full name, email and PAN before continuing.</p></div>
-        ) : (
-          <div><strong>Tax benefit</strong><p>Donation benefits depend on valid HEMT approvals and applicable law. Keep the official receipt and verify eligibility with the latest certificate.</p></div>
-        )}
-      </div>
-
-      <label className="checkbox-label consent-label">
-        <input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} />
-        <span>I agree to the <Link href="/resources/donation-policy">Donation Policy</Link>, <Link href="/resources/refund-cancellation">Refund Policy</Link>, and <Link href="/resources/privacy-policy">Privacy Policy</Link>.</span>
-      </label>
-
-      <button className="button-main donation-submit" type="submit" disabled={loading||Boolean(manualDonation)}>
-        <HeartHandshake size={18}/>{loading?"Preparing…":manualDonation?"Payment details ready":paymentMode==="RAZORPAY"?`Donate ₹${selectedAmount ? selectedAmount.toLocaleString("en-IN") : "0"}`:`Continue to ${paymentMode==="UPI_QR"?"UPI QR":"bank transfer"} · ₹${selectedAmount ? selectedAmount.toLocaleString("en-IN") : "0"}`}
-      </button>
-
-      {message&&<p className="form-message">{message}</p>}
-
-      {manualDonation&&<section className="manual-payment-panel" aria-live="polite">
-        <div className="manual-payment-heading"><span className="manual-payment-icon">{manualDonation.paymentMode==="UPI_QR"?<QrCode size={20}/>:<Building2 size={20}/>}</span><div><p>{paymentComplete?"Payment details saved":"Your payment instructions"}</p><h3>₹{manualDonation.amount.toLocaleString("en-IN")}</h3></div><span className="pending-badge">Pending verification</span></div>
         <p className="manual-payment-reference">Donation reference <strong>{manualDonation.reference}</strong><button type="button" className="copy-detail" onClick={()=>void copyValue("reference",manualDonation.reference)} aria-label="Copy donation reference">{copied==="reference"?<Check size={16}/>:<Copy size={16}/>}</button></p>
         {showUpiQr && (
-          <div ref={upiPanel} className="upi-payment-details">
+          <div className="upi-payment-details">
             {qrDataUrl ? (
               <Image className="upi-qr-image" src={qrDataUrl} width={520} height={520} unoptimized alt="Scan to pay Health and Educational Management Trust via UPI" />
             ) : (
@@ -273,12 +226,82 @@ export default function DonationForm({ causes = [], initialCauseId = "", razorpa
         )}
         {manualDonation.paymentMode==="BANK_TRANSFER"&&<div className="bank-payment-details"><p className="bank-details-title">Transfer to HEMT’s bank account</p>{BANK_DETAILS.map(([label,value])=><div className="bank-detail-row" key={label}><span>{label}</span><strong>{value}</strong>{(label==="Account number"||label==="IFSC")&&<button type="button" className="copy-detail" onClick={()=>void copyValue(label,value)} aria-label={`Copy ${label}`}>{copied===label?<Check size={16}/>:<Copy size={16}/>}</button>}</div>)}<p className="bank-reference-hint">Add <strong>{manualDonation.reference}</strong> as the transfer remarks / narration.</p></div>}
         <div className="manual-utr-form"><label htmlFor="donation-utr">UPI UTR / bank transaction reference <span>Optional but helps HEMT reconcile your payment</span></label><div><input id="donation-utr" value={transactionReference} onChange={(event)=>setTransactionReference(event.target.value)} placeholder="Enter transaction reference" minLength={6} maxLength={80} disabled={referenceSaved}/><button type="button" className="copy-detail" onClick={()=>void submitTransactionReference()} disabled={loading||referenceSaved}>{referenceSaved?<><Check size={15}/> Saved</>:loading?"Saving…":"Submit reference"}</button></div></div>
-        <p className="payment-verification-note"><ShieldCheck size={16}/> Your donation is recorded as pending. HEMT will verify the credit against its bank statement before marking it paid or issuing a receipt. A screenshot or this confirmation does not itself verify payment.</p>
+        {message && <p className="donation-message" role="status">{message}</p>}
+        <p className="payment-verification-note"><ShieldCheck size={16}/> HEMT will check the transfer against its bank statement before confirming payment or issuing a receipt.</p>
         {!paymentComplete?<button className="manual-payment-done" type="button" onClick={()=>setPaymentComplete(true)}>I have completed the transfer</button>:<p className="manual-payment-thanks" role="status">Thank you. Your payment is awaiting HEMT verification.</p>}
-        <button type="button" className="start-another-donation" onClick={()=>{setManualDonation(null);if(paymentMode==="UPI_QR")setDetailsOpen(false);setPaymentComplete(false);setReferenceSaved(false);setTransactionReference("");setMessage("");}}>Start another donation</button>
-      </section>}
+        <button type="button" className="start-another-donation" onClick={startAnotherDonation}>Start another donation</button>
+      </section>
+  );
 
-      <div className="payment-trust"><ShieldCheck size={16}/><span>{paymentMode==="RAZORPAY"?"Secure payments by Razorpay. HEMT does not store card or banking details.":"Manual transfers remain pending until HEMT verifies receipt in its bank account."} PAN is encrypted before storage and is never shown in full.</span></div>
+  return (
+    <form className="donation-form" ref={form} tabIndex={-1} aria-label="Donation options" onSubmit={submit}>
+      <fieldset className="donation-methods">
+        <legend>Payment method</legend>
+        <div className="payment-methods">
+          {modes.map(({id,label,hint,Icon}) => (
+            <label key={id}>
+              <input type="radio" name="method" value={id} checked={paymentMode === id}
+                onChange={() => choosePaymentMode(id)} />
+              <Icon size={22} aria-hidden/>
+              <span><strong>{label}</strong><small>{hint}</small></span>
+              {paymentMode === id && <Check size={17} aria-hidden/>}
+            </label>
+          ))}
+        </div>
+        {paymentMode === "RAZORPAY" && razorpayTestMode &&
+          <p className="razorpay-test-note" role="note">Razorpay test mode. Use <strong>success@razorpay</strong> in Checkout to simulate a payment. Test payments do not transfer money.</p>}
+      </fieldset>
+
+      <div className="donation-choices">
+        <fieldset>
+          <legend>Donation amount</legend>
+          <div className="gift-amounts">
+            {[500,1000,2500,5000].map(value => (
+              <button type="button" key={value} aria-pressed={!customAmount && amount === value}
+                onClick={() => {setAmount(value); setCustomAmount("")}}>₹{value.toLocaleString("en-IN")}</button>
+            ))}
+          </div>
+          <label className="custom-amount">
+            <span>₹</span>
+            <input aria-label="Other amount in rupees" type="number" inputMode="numeric" min="1" max="10000000" step="1"
+              value={customAmount} onChange={e => setCustomAmount(e.target.value)} placeholder="Other amount"/>
+          </label>
+        </fieldset>
+
+        <label className="donation-cause">Cause
+          <select value={causeId} onChange={e=>setCauseId(e.target.value)}>
+            <option value="">All causes</option>
+            {causes.map(cause => <option key={cause.id} value={cause.id}>{cause.title}</option>)}
+          </select>
+        </label>
+        {paymentMode === "BANK_TRANSFER" && <label className="bank-name">Full name (required)
+          <input autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name" required minLength={2} maxLength={100}/>
+        </label>}
+
+        <details className="donor-details" open={detailsOpen} onToggle={e => setDetailsOpen(e.currentTarget.open)}>
+          <summary><span>Donor details &amp; 80G <small>(optional)</small></span><ChevronDown size={17} aria-hidden/></summary>
+          <p className="receipt-hint">For an eligible 80G receipt, include your name, email and PAN.</p>
+          <fieldset className="donor-fields" disabled={skipDetails}>
+            {paymentMode !== "BANK_TRANSFER" && <label>Full name<input autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name" maxLength={100}/></label>}
+            <label>Email address<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
+            <label>Mobile number<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} maxLength={30}/></label>
+            <label>PAN for eligible receipts<input value={pan} onChange={e=>setPan(e.target.value.toUpperCase().replace(/\s/g,""))}
+              placeholder="ABCDE1234F" autoComplete="off" maxLength={10} pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="Enter a valid 10-character PAN, or leave blank." /></label>
+            <label>Dedication or message<textarea value={dedication} onChange={e=>setDedication(e.target.value)} maxLength={500} rows={2}/></label>
+          </fieldset>
+        </details>
+        {paymentMode === "RAZORPAY" && <label className="donation-check">
+          <input type="checkbox" checked={anonymous} onChange={e=>setAnonymous(e.target.checked)}/> Donate anonymously
+        </label>}
+        <label className="donation-check">
+          <input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} />
+          <span>I agree to the <Link href="/resources/donation-policy">Donation Policy</Link>, <Link href="/resources/refund-cancellation">Refund Policy</Link> and <Link href="/resources/privacy-policy">Privacy Policy</Link>.</span>
+        </label>
+        <button className="donation-submit" type="submit" disabled={loading}>
+          {loading ? "Preparing…" : submitLabel + " · " + amountLabel} <ArrowRight size={19} aria-hidden/>
+        </button>
+        {message && <p className="donation-message" role="status">{message}</p>}
+      </div>
     </form>
   );
 }

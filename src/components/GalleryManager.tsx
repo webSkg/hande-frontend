@@ -1,10 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
+import CmsPreview from "./CmsPreview";
 
 type GalleryItem={id?:string;title?:string;url:string;thumbnailUrl?:string;altText?:string;type:"IMAGE"|"VIDEO"|"DOCUMENT";causeId?:string|null;sortOrder:number};
 type Gallery={id:string;title:string;slug:string;description?:string|null;publishStatus:"DRAFT"|"PUBLISHED"|"ARCHIVED";items:GalleryItem[]};
 type Cause={id:string;title:string};
+
+function thumbnail(item: GalleryItem) {
+  if (item.type === "IMAGE") return item.thumbnailUrl || item.url;
+  return item.thumbnailUrl && item.thumbnailUrl !== item.url ? item.thumbnailUrl : undefined;
+}
 
 export default function GalleryManager({galleries,causes,onChanged}:{galleries:Gallery[];causes:Cause[];onChanged:()=>void}){
   const [open,setOpen]=useState(false);
@@ -38,7 +44,16 @@ export default function GalleryManager({galleries,causes,onChanged}:{galleries:G
         <button type="button" className="cms-button" onClick={()=>fileRef.current?.click()} disabled={uploading}>{uploading?"Uploading…":"+ Upload photo or video"}</button>
       </div>
       {editing.items.length>0&&<div className="gallery-item-editor">{editing.items.map((item,index)=><article key={item.id||`${item.url}-${index}`} className="gallery-item-card">
-        <div className="gallery-item-preview">{item.type!=="VIDEO"?<img src={item.thumbnailUrl||item.url} alt={item.altText||item.title||"Gallery photo"}/>:<video src={item.url} controls/>}</div>
+        <div className="gallery-item-preview">
+          {item.type === "VIDEO" ? (
+            <video src={item.url} controls preload="none" poster={thumbnail(item)} />
+          ) : item.type === "DOCUMENT" && !thumbnail(item) ? (
+            <span>Document</span>
+          ) : (
+            <CmsPreview src={item.thumbnailUrl || item.url} alt={item.altText || item.title || "Gallery photo"}
+              width={180} height={150} sizes="(max-width: 760px) 90vw, 180px" />
+          )}
+        </div>
         <div className="gallery-item-fields">
           <label>Photo title<input value={item.title||""} onChange={e=>setEditing({...editing,items:editing.items.map((row,rowIndex)=>rowIndex===index?{...row,title:e.target.value}:row)})}/></label>
           <label>Alternative text<input value={item.altText||""} onChange={e=>setEditing({...editing,items:editing.items.map((row,rowIndex)=>rowIndex===index?{...row,altText:e.target.value}:row)})}/></label>
@@ -50,6 +65,28 @@ export default function GalleryManager({galleries,causes,onChanged}:{galleries:G
       {message&&<p className="admin-error">{message}</p>}
       <div className="cms-actions"><button type="submit" className="button-primary" disabled={busy||uploading}>{busy?"Saving…":"Save Gallery"}</button><button type="button" className="cms-button secondary" onClick={()=>setOpen(false)}>Cancel</button></div>
     </form>}
-    <div className="gallery-list">{galleries.map(gallery=><article key={gallery.id} className="gallery-list-card"><div className="gallery-list-cover">{gallery.items[0]?.url?<img src={gallery.items[0].url} alt={gallery.items[0].altText||gallery.title}/>:<span>No photos</span>}</div><div><h3>{gallery.title}</h3><p>{gallery.description||"No description"}</p><small>{gallery.items.length} photos · {gallery.publishStatus}</small></div><div className="cms-row-actions"><button type="button" onClick={()=>edit(gallery)}>Edit</button><button type="button" className="danger" onClick={()=>remove(gallery)}>Delete</button></div></article>)}</div>
+    <div className="gallery-list">
+      {galleries.map(gallery => {
+        const first = gallery.items[0];
+        const cover = first && thumbnail(first);
+        return <article key={gallery.id} className="gallery-list-card">
+          <div className="gallery-list-cover">
+            {cover ? (
+              <CmsPreview src={cover} alt={first.altText || gallery.title}
+                width={100} height={72} sizes="(max-width: 760px) 72px, 100px" />
+            ) : <span>{first?.type === "VIDEO" ? "Video" : first?.type === "DOCUMENT" ? "Document" : "No photos"}</span>}
+          </div>
+          <div>
+            <h3>{gallery.title}</h3>
+            <p>{gallery.description || "No description"}</p>
+            <small>{gallery.items.length} photos · {gallery.publishStatus}</small>
+          </div>
+          <div className="cms-row-actions">
+            <button type="button" onClick={() => edit(gallery)}>Edit</button>
+            <button type="button" className="danger" onClick={() => remove(gallery)}>Delete</button>
+          </div>
+        </article>;
+      })}
+    </div>
   </div>;
 }

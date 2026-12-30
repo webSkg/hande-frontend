@@ -1,0 +1,13 @@
+.csr-admin {overflow-wrap:anywhere}
+.csr-admin [role=status] {margin-block:12px;color:var(--brand);font-weight:700}
+.csr-admin blockquote {padding:18px;border-left:3px solid var(--orange);background:white;white-space:pre-wrap}
+.csr-admin a,.cms-asset button {color:var(--brand);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cms-form label.cms-tick {display:flex;align-items:center;flex-direction:row;gap:8px;padding:4px 0;font-size:13px}
+.cms-form .cms-tick input {width:18px;height:18px;accent-color:var(--brand)}
+.cms-asset {display:grid;align-items:start;justify-items:start;gap:6px;margin-block:6px;min-width:0;font-size:13px}
+.cms-asset label,.cms-asset input {max-width:100%;min-width:0}
+.cms-asset img {object-fit:contain;width:128px;height:82px}
+.cms-asset small {color:var(--brand)}
+.cms-form button:disabled,.csr-admin button:disabled{opacity:.55;cursor:default}
+.dashboard-shell aside {overflow-y:auto;max-height:100dvh}
+@media(max-width:900px){.dashboard-shell aside {max-height:none}}

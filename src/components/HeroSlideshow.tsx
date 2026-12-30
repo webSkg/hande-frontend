@@ -2,10 +2,14 @@
 
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const photos = [
+	{
+		src: "/baner.jpeg",
+		alt: "Children and HEMT team members gathered at a community event.",
+	},
 	{
 		src: "/baner4.jpeg",
 		alt: "HEMT team members sharing community health and education information at an outreach booth.",
@@ -17,10 +21,6 @@ const photos = [
 	{
 		src: "/baner2.jpeg",
 		alt: "HEMT's community health and education banner featuring its programs and services.",
-	},
-	{
-		src: "/baner.jpeg",
-		alt: "Children and HEMT team members gathered at a community event.",
 	},
 ];
 
@@ -39,6 +39,8 @@ function getServerReducedMotionSnapshot() {
 }
 
 export default function HeroSlideshow() {
+	const region = useRef<HTMLDivElement>(null);
+	const [visible, setVisible] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(0);
 	const [firstLoaded, setFirstLoaded] = useState(false);
 	const [playOverride, setPlayOverride] = useState<boolean | null>(null);
@@ -49,15 +51,34 @@ export default function HeroSlideshow() {
 	);
 	const isPlaying = playOverride ?? !prefersReducedMotion;
 
+	const autoAdvance = visible && isPlaying && firstLoaded;
+
+	// Pause both the timer and upcoming slide downloads when nobody can see the hero.
 	useEffect(() => {
-		if (!isPlaying || !firstLoaded) return;
+		if (!region.current) return;
+		let onScreen = false;
+		const update = () => setVisible(onScreen && !document.hidden);
+		const observer = new IntersectionObserver(([entry]) => {
+			onScreen = entry.isIntersecting;
+			update();
+		});
+		observer.observe(region.current);
+		document.addEventListener("visibilitychange", update);
+		return () => {
+			observer.disconnect();
+			document.removeEventListener("visibilitychange", update);
+		};
+	}, []);
+
+	useEffect(() => {
+		if (!autoAdvance) return;
 
 		const interval = window.setInterval(() => {
 			setActiveIndex((current) => (current + 1) % photos.length);
 		}, 6000);
 
 		return () => window.clearInterval(interval);
-	}, [isPlaying, firstLoaded]);
+	}, [autoAdvance]);
 
 	function showPhoto(index: number) {
 		setPlayOverride(false);
@@ -66,12 +87,14 @@ export default function HeroSlideshow() {
 
 	return (
 		<div
+			ref={region}
 			className="hero-visual"
 			role="region"
 			aria-label="HEMT community photo slideshow"
 			aria-roledescription="carousel"
-			onMouseEnter={() => setPlayOverride(false)}
-			onFocusCapture={() => setPlayOverride(false)}
+			onFocusCapture={(event) => {
+				if (event.target.matches(":focus-visible")) setPlayOverride(false);
+			}}
 		>
 			<div className="hero-slideshow-stage" aria-live={isPlaying ? "off" : "polite"}>
 				{photos.map((photo, index) => (
@@ -83,24 +106,20 @@ export default function HeroSlideshow() {
 						aria-label={`${index + 1} of ${photos.length}`}
 						aria-hidden={index !== activeIndex}
 					>
-						{(index === 0 || index === activeIndex || (firstLoaded && index === (activeIndex + 1) % photos.length)) && (
+						{(index === 0 || index === activeIndex || (autoAdvance && index === (activeIndex + 1) % photos.length)) && (
 						<Image
 							onLoad={index === 0 ? () => setFirstLoaded(true) : undefined}
 							onError={index === 0 ? () => setFirstLoaded(true) : undefined}
 							src={photo.src}
 							alt={photo.alt}
 							fill
-							sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1240px) 50vw, 600px"
+							sizes="100vw"
 							loading={index === 0 ? "eager" : "lazy"}
 							fetchPriority={index === 0 ? "high" : "low"}
 						/>
 						)}
 					</div>
 				))}
-			</div>
-			<div className="hero-visual-card">
-				<span>Community-led</span>
-				<strong>Education · Health · Livelihoods</strong>
 			</div>
 			<div className="hero-slide-navigation">
 				<div className="hero-slide-controls" role="group" aria-label="Slideshow controls">

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Handshake, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export default function PublicHeader() {
@@ -51,7 +51,8 @@ export default function PublicHeader() {
         <Link href="/" className="public-brand" aria-label="HEMT home">
           <Image className="public-logo" src="/hemt-logo.png" alt="HEMT - Health and Educational Management Trust" width={280} height={70} loading="eager" fetchPriority="high" />
         </Link>
-          <nav id="primary-navigation" className={`public-nav ${open ? 'open' : ''}`} aria-label="Primary navigation">
+        <nav className="header-links" aria-label="Primary navigation">
+          <div id="primary-navigation" className={`public-nav ${open ? 'open' : ''}`}>
             <Link href="/" onClick={closeMenus}>Home</Link>
             <div className={`nav-dropdown ${aboutOpen ? "is-open" : ""}`}>
               <div className="nav-dropdown-heading">
@@ -60,7 +61,6 @@ export default function PublicHeader() {
               </div>
               <div className="nav-dropdown-menu">
                 <Link href="/about" onClick={closeMenus}>About us</Link>
-                <Link href="/about/documents" onClick={closeMenus}>Documents</Link>
                 <Link href="/about/our-team" onClick={closeMenus}>Our team</Link>
                 <Link href="/about/board-members" onClick={closeMenus}>Board members</Link>
                 <Link href="/about/our-supporters" onClick={closeMenus}>Our supporters</Link>
@@ -78,10 +78,15 @@ export default function PublicHeader() {
                 <Link href="/success-stories" onClick={closeMenus}>Success stories</Link>
               </div>
             </div>
-            <Link href="/resources" onClick={closeMenus}>Resources</Link>
             <Link href="/gallery" onClick={closeMenus}>Gallery</Link>
             <Link href="/contact" onClick={closeMenus}>Contact Us</Link>
-            <Link href="/donate" className="header-donate" onClick={closeMenus}>Donate Now</Link>
+          </div>
+          <Link href="/about/csr" className="header-csr" onClick={closeMenus} aria-label="CSR Partnership">
+            <Handshake size={17} aria-hidden/><span>CSR<span className="header-long"> Partnership</span></span>
+          </Link>
+          <Link href="/donate" className="header-donate" onClick={closeMenus} aria-label="Donate Now">
+            Donate<span className="header-long">&nbsp;Now</span>
+          </Link>
         </nav>
         <button className="mobile-menu" type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="primary-navigation" onClick={() => setOpen(value => !value)}>
           {open ? <X size={22}/> : <Menu size={22}/>} 

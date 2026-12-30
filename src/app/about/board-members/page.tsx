@@ -1,13 +1,17 @@
-import PageHero from "@/components/PageHero";
 import TeamDirectory from "@/components/TeamDirectory";
+import "./board.css";
 
 export default function BoardMembersPage() {
   return (
-    <main>
-      <PageHero eyebrow="Board Members" title="Guidance grounded in service." description="Meet the board members providing governance and strategic direction for HEMT." />
-      <section className="gallery-public-section">
-        <TeamDirectory group="BOARD" />
-      </section>
+    <main className="board-page">
+      <div className="board-intro">
+        <div>
+          <p className="about-kicker">About HEMT &nbsp; / &nbsp; Board Members</p>
+          <h1>Guidance grounded in <em>service.</em></h1>
+        </div>
+        <p>Meet the board members providing governance and strategic direction for HEMT.</p>
+      </div>
+      <TeamDirectory group="BOARD" />
     </main>
   );
 }

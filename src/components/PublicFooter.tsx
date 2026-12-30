@@ -19,8 +19,7 @@ export default function PublicFooter() {
           <Link href="/events">Events</Link>
         </div>
         <div>
-          <h4>Resources</h4>
-          <Link href="/resources">News & Reports</Link>
+          <h4>Connect</h4>
           <Link href="/gallery">Gallery</Link>
           <Link href="/contact">Contact</Link>
           <Link href="/donate">Donate Now</Link>

@@ -23,7 +23,7 @@ export default async function ContentPage({ pageKey, cards }: ContentPageProps) 
         </article>
         <article>
           <p>{page.body}</p>
-          {pageKey !== "contact-us" && pageKey !== "gallery" && pageKey !== "resources" && (
+          {pageKey !== "contact-us" && pageKey !== "gallery" && (
             <Link href="/donate" className="text-link">Support this work <span>→</span></Link>
           )}
         </article>
@@ -45,11 +45,6 @@ export default async function ContentPage({ pageKey, cards }: ContentPageProps) 
       {pageKey === "gallery" && (
         <section className="section gallery-grid">
           {[1,2,3,4,5,6].map((item) => <article key={item}><span>HEMT</span><small>Community moment 0{item}</small></article>)}
-        </section>
-      )}
-      {pageKey === "resources" && (
-        <section className="section resources-grid">
-          {["Annual report","Programme overview","Governance information","Partnership guide"].map((item) => <article key={item}><h2>{item}</h2><button type="button">View resource</button></article>)}
         </section>
       )}
     </main>

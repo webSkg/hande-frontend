@@ -2,6 +2,9 @@
 
 import { useEffect, useState, useRef } from "react";
 import dynamic from "next/dynamic";
+import type { TeamMember } from "./TeamManager";
+import "./csr-admin.css";
+const CsrAdmin = dynamic(() => import("./CsrAdmin"));
 const CmsManager = dynamic(() => import("./CmsManager"));
 const GalleryManager = dynamic(() => import("./GalleryManager"));
 const TeamManager = dynamic(() => import("./TeamManager"));
@@ -10,11 +13,12 @@ const SuccessStoriesManager = dynamic(() => import("./SuccessStoriesManager"));
 type Donation = { id:string; name:string; email:string|null; amount:number; program:string; status:string; paymentMode:"RAZORPAY"|"UPI_QR"|"BANK_TRANSFER"; reference:string; paymentReference:string|null; panLast4:string|null; hasPan:boolean; anonymous:boolean; receiptNumber:string|null; receiptIssuedAt:string|null; receiptEmailedAt:string|null; date:string };
 type Overview = { records: number; paid: number; total: number; programs: number; recent: Donation[] };
 type Content = {
+  showcase: Record<string,string>;
   home: Record<string,string>;
   programs: Array<{title:string;text:string;detail:string}>;
   pages: Record<string, Record<string,string>>;
 };
-type TeamMember = {id:string;name:string;role:string;description:string;imageUrl:string|null;group:"TEAM"|"BOARD";sortOrder:number;publishStatus:"DRAFT"|"PUBLISHED"|"ARCHIVED"};
+
 type SuccessStory = {id:string;name:string;fatherName:string|null;address:string|null;illness:string;treatmentStatus:"TREATED"|"TREATMENT_ONGOING"|"OTHER";summary:string;imageUrl:string|null;detailPdfUrl:string|null;consentConfirmed:boolean;publishStatus:"DRAFT"|"PUBLISHED"|"ARCHIVED"};
 
 export default function AdminDashboard() {
@@ -31,7 +35,7 @@ export default function AdminDashboard() {
 
   function openTab(name: string) {
     if (name === tab) return;
-    setReady(name === "content" && hasContent.current ? name : "");
+    setReady((name === "content" && hasContent.current) || name.startsWith("csr-") ? name : "");
     setFailed(false);
     setTab(name);
   }
@@ -61,7 +65,7 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    if (!authenticated || (tab === "content" && hasContent.current)) return;
+    if (!authenticated || tab.startsWith("csr-") || (tab === "content" && hasContent.current)) return;
     const controller = new AbortController();
     async function loadTab() {
       try {
@@ -115,18 +119,18 @@ export default function AdminDashboard() {
 
     try {
       const response = await fetch("/api/admin/content", {
-        method: "PUT",
+        method: selectedPage === "showcase" ? "PATCH" : "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(content),
+        body: JSON.stringify(selectedPage === "showcase" ? {showcase:content?.showcase} : content),
       });
 
-      if (!response.ok) throw new Error("Save failed");
+      if (!response.ok) throw new Error((await response.json().catch(()=>null))?.error || "Save failed");
 
       setSaveStatus("success");
       setSaveMessage("Changes saved successfully.");
-    } catch {
+    } catch (error) {
       setSaveStatus("error");
-      setSaveMessage("Changes could not be saved. Please try again.");
+      setSaveMessage(error instanceof Error ? error.message : "Changes could not be saved. Please try again.");
     }
 
     window.setTimeout(() => {
@@ -209,8 +213,10 @@ export default function AdminDashboard() {
         <button className={tab === "programs" ? "active" : ""} onClick={() => openTab("programs")} title="Programs"><span className="nav-icon" aria-hidden="true">▣</span><span className="nav-label">Programs</span></button>
         <button className={tab === "events" ? "active" : ""} onClick={() => openTab("events")} title="Events"><span className="nav-icon" aria-hidden="true">◷</span><span className="nav-label">Events</span></button>
         <button className={tab === "success-stories" ? "active" : ""} onClick={() => openTab("success-stories")} title="Success stories"><span className="nav-icon" aria-hidden="true">✦</span><span className="nav-label">Success stories</span></button>
-        <button className={tab === "resources" ? "active" : ""} onClick={() => openTab("resources")} title="Resources"><span className="nav-icon" aria-hidden="true">▤</span><span className="nav-label">Resources</span></button>
+        <button className={tab === "resources" ? "active" : ""} onClick={() => openTab("resources")} title="Resources"><span className="nav-icon" aria-hidden="true">▤</span><span className="nav-label">Resources / Docs</span></button>
         <button className={tab === "team" ? "active" : ""} onClick={() => openTab("team")} title="Team"><span className="nav-icon" aria-hidden="true">♙</span><span className="nav-label">Team / Board</span></button>
+        <button className={tab === "csr-partners" ? "active" : ""} onClick={()=>openTab("csr-partners")} title="CSR partners"><span className="nav-icon" aria-hidden="true">◇</span><span className="nav-label">CSR partners</span></button>
+        <button className={tab === "csr-enquiries" ? "active" : ""} onClick={()=>openTab("csr-enquiries")} title="CSR enquiries"><span className="nav-icon" aria-hidden="true">✉</span><span className="nav-label">CSR enquiries</span></button>
         <button className={tab === "messages" ? "active" : ""} onClick={() => openTab("messages")} title="Messages"><span className="nav-icon" aria-hidden="true">✉</span><span className="nav-label">Messages</span></button>
         <button className={tab === "gallery" ? "active" : ""} onClick={() => openTab("gallery")} title="Gallery"><span className="nav-icon" aria-hidden="true">🖼️</span><span className="nav-label">Gallery</span></button>
         <button className="logout" onClick={logout} title="Sign out"><span className="nav-icon" aria-hidden="true">↪</span><span className="nav-label">Sign out</span></button>
@@ -247,6 +253,7 @@ export default function AdminDashboard() {
             <div className="page-editor-tabs">
               <button type="button" className={selectedPage === "home" ? "active" : ""} onClick={() => setSelectedPage("home")}>Landing page</button>
               <button type="button" className={selectedPage === "programs" ? "active" : ""} onClick={() => setSelectedPage("programs")}>Programs</button>
+              <button type="button" className={selectedPage==="showcase"?"active":""} onClick={()=>setSelectedPage("showcase")}>About & CSR</button>
               {Object.keys(content.pages).map((slug) => (
                 <button type="button" key={slug} className={selectedPage === slug ? "active" : ""} onClick={() => setSelectedPage(slug)}>{slug}</button>
               ))}
@@ -257,6 +264,18 @@ export default function AdminDashboard() {
               {Object.entries(content.home).map(([key,value]) => <label key={key}>{key}<textarea value={value} onChange={e => setContent({...content, home:{...content.home,[key]:e.target.value}})} /></label>)}
             </>}
 
+            {selectedPage === "showcase" && <>
+              <h2>About and CSR copy</h2>
+              <p>Use a local image path or Cloudinary URL for the photo. Save this section before switching pages.</p>
+              {Object.entries(content.showcase).map(([key,value])=>{
+                const label = key.replace(/^genZ/, "Gen Z ·").replace(/([a-z])([A-Z])/g, "$1 $2").replace("·","· ").replace(/^./,c=>c.toUpperCase());
+                return <label key={key}>{label}
+                  {key==="genZAreas" && <small>One area per line. Separate each title and description with a colon.</small>}
+                  <textarea required rows={key==="genZAreas"?12:3} maxLength={2000} value={value}
+                    onChange={e=>setContent({...content,showcase:{...content.showcase,[key]:e.target.value}})}/>
+                </label>;
+              })}
+            </>}
             {selectedPage === "programs" && <>
               <h2>Programme cards</h2>
               {content.programs.map((program,index) => <div className="program-editor" key={`${program.title}-${index}`}>
@@ -277,6 +296,7 @@ export default function AdminDashboard() {
         {tab === "events" && <><div className="dashboard-heading"><div><p className="eyebrow">CMS</p><h1>Events</h1></div></div><div className="dashboard-table-card"><CmsManager kind="events" records={events as unknown as Array<Record<string,unknown>&{id:string;title:string;publishStatus:string}>} onChanged={()=>refreshCms("events")}/></div></>}
         {tab === "success-stories" && <><div className="dashboard-heading"><div><p className="eyebrow">CMS · consent required to publish</p><h1>Success stories</h1></div></div><div className="dashboard-table-card"><SuccessStoriesManager stories={successStories.map(story=>({...story,fatherName:story.fatherName||"",address:story.address||"",imageUrl:story.imageUrl||"",detailPdfUrl:story.detailPdfUrl||""}))} onChanged={refreshSuccessStories}/></div></>}
         {tab === "resources" && <><div className="dashboard-heading"><div><p className="eyebrow">CMS</p><h1>Resources</h1></div></div><div className="dashboard-table-card"><CmsManager kind="resources" records={resources as unknown as Array<Record<string,unknown>&{id:string;title:string;publishStatus:string}>} onChanged={()=>refreshCms("resources")}/></div></>}
+        {(tab === "csr-partners" || tab === "csr-enquiries") && <CsrAdmin key={tab} inbox={tab==="csr-enquiries"}/>}
         {tab === "team" && <><div className="dashboard-heading"><div><p className="eyebrow">CMS</p><h1>Team and board</h1></div></div><div className="dashboard-table-card"><TeamManager members={teamMembers} onChanged={refreshTeam}/></div></>}
         {tab === "messages" && <><div className="dashboard-heading"><div><p className="eyebrow">Inbox</p><h1>Contact Messages</h1></div></div><div className="dashboard-table-card"><MessageTable messages={messages} onChanged={refreshMessages}/></div></>}
         {tab === "gallery" && <><div className="dashboard-heading"><div><p className="eyebrow">Website media</p><h1>Gallery</h1></div></div><div className="dashboard-table-card"><GalleryManager galleries={galleries} causes={galleryCauses} onChanged={refreshGalleries}/></div></>}
