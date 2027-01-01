@@ -1,0 +1,17 @@
+.editor {display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:24px;align-items:start;margin-top:20px;max-width:1100px}
+.editor form,.fields,.fields label {min-width:0}
+.fields {display:grid;gap:12px;margin:0;padding:0;border:0}
+.fields input,.fields textarea {font-size:15px;color:var(--ink);font-weight:400}
+.fields small,.preview p {font-size:14px;line-height:1.5}
+.fields small {margin-top:-10px;color:var(--muted)}
+.times {display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
+.times button,.preview a {background:none;border:0;color:var(--brand);font-weight:700;text-decoration:underline;cursor:pointer}
+.status {border-radius:18px;color:var(--brand);background:var(--tint);padding:6px 14px}
+.preview {padding:18px;border:1px solid var(--line);border-radius:14px;background:white;overflow-wrap:anywhere}
+.preview h2 {font:normal 25px Georgia,serif;margin:0 0 16px}
+.preview figure {margin:0;background:#063b32;border-radius:12px;overflow:hidden;color:white;text-align:center}
+.preview img {display:block;width:100%;height:auto;max-height:440px;object-fit:contain}
+.preview figcaption {padding:16px}
+.preview figcaption span {display:inline-block;margin-top:12px;border-radius:28px;background:#ffc758;color:#082f21;font-weight:750;padding:8px 20px}
+.preview p,.editor [role=status] {margin:12px 0 0}
+@media(max-width:1120px){.editor{grid-template-columns:minmax(0,1fr)}.preview{max-width:410px}}

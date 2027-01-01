@@ -3,7 +3,7 @@ import { useState } from "react";
 import CmsPreview from "./CmsPreview";
 
 type Props = {
-  purpose:"thumbnail"|"document"|"logo"|"profile"|"resource";
+  purpose:"thumbnail"|"document"|"logo"|"profile"|"resource"|"poster";
   value:string; title:string; disabled:boolean;
   onBusy:(v:boolean)=>void; onChange:(url:string)=>void;
 };
@@ -26,7 +26,7 @@ export default function CmsUpload({purpose,value,title,disabled,onBusy,onChange}
       <input type="file" disabled={disabled} accept={purpose==="document"?"application/pdf":purpose==="resource"?"application/pdf,image/webp,image/jpeg,image/png":"image/webp,image/jpeg,image/png"}
         onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void choose(file)}}/>
     </label>
-    {value && purpose!=="document" && purpose!=="resource" && <CmsPreview src={value} alt={title+" preview"} width={128} height={82}/>}
+    {value && purpose!=="document" && purpose!=="resource" && purpose!=="poster" && <CmsPreview src={value} alt={title+" preview"} width={128} height={82}/>}
     {value && <button type="button" disabled={disabled} onClick={()=>{onChange("");setMessage("")}}>Remove {purpose}</button>}
     <small role="status">{message}</small>
   </div>;

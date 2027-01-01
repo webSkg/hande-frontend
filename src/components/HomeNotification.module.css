@@ -1,0 +1,38 @@
+:global(body):has(.popup[open]) { overflow:hidden }
+.popup {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  border:0;
+  padding:0;
+  background:transparent;
+  color:white;
+  max-width:min(590px,calc(100vw - 24px));
+  max-height:calc(100dvh - 30px);
+  border-radius:18px;
+  box-shadow:0 22px 72px #001d19a3;
+  overscroll-behavior:contain;
+}
+.popup::backdrop {background:rgba(3,20,18,.66); backdrop-filter:blur(3px)}
+.link {display:block; width:fit-content; background:#063b32; color:white; text-decoration:none; border-radius:inherit}
+.link:focus-visible {outline:3px solid #ffd678; outline-offset:-4px}
+.link img {
+  display:block;
+  max-width:min(590px,calc(100vw - 24px));
+  max-height:calc(100dvh - 30px);
+  width:auto;
+  height:auto;
+  margin:auto;
+  object-fit:contain;
+}
+.link:has(.caption) img {max-height:52dvh}
+.caption {padding:16px 20px 22px; text-align:center; overflow-wrap:anywhere}
+.caption strong {font:600 24px/1.2 Georgia,serif}
+.caption p {margin:8px 0 0; font-size:16px; line-height:1.4}
+.caption span {display:inline-block; padding:10px 34px; margin-top:14px; border-radius:28px; background:#ffc758; color:#082f21; font-weight:750}
+.close {
+  position:absolute; right:6px; top:6px;
+  cursor:pointer; display:grid; place-items:center; width:44px; height:44px;
+  background:#06251edd; color:#fff; border:1px solid #fffc; border-radius:50%;
+}
+.close:hover,.close:focus-visible {background:white; color:#063b32}

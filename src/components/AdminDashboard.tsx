@@ -3,8 +3,10 @@
 import { useEffect, useState, useRef } from "react";
 import dynamic from "next/dynamic";
 import type { TeamMember } from "./TeamManager";
+import type { NotificationSetting } from "@/lib/home-notification";
 import "./csr-admin.css";
 const CsrAdmin = dynamic(() => import("./CsrAdmin"));
+const NotificationManager = dynamic(() => import("./NotificationManager"));
 const CmsManager = dynamic(() => import("./CmsManager"));
 const GalleryManager = dynamic(() => import("./GalleryManager"));
 const TeamManager = dynamic(() => import("./TeamManager"));
@@ -46,6 +48,7 @@ export default function AdminDashboard() {
   const [resources, setResources] = useState<Array<{id:string;title:string;type:string;publishStatus:string}>>([]);
   const [messages, setMessages] = useState<Array<{id:string;name:string;email:string;subject:string|null;message:string;status:string}>>([]);
   const [content, setContent] = useState<Content | null>(null);
+  const [notification, setNotification] = useState<NotificationSetting | null>(null);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveStatus, setSaveStatus] = useState<"success" | "error" | "saving" | null>(null);
   const [selectedPage, setSelectedPage] = useState("home");
@@ -79,6 +82,7 @@ export default function AdminDashboard() {
           case "overview": setOverview(data); break;
           case "donations": setDonations(data); break;
           case "content": setContent(data); hasContent.current = true; break;
+          case "notification": setNotification(data.notification); break;
           case "causes": setCauses(data); break;
           case "programs": setPrograms(data); break;
           case "events": setEvents(data); break;
@@ -209,6 +213,7 @@ export default function AdminDashboard() {
         <button className={tab === "overview" ? "active" : ""} onClick={() => openTab("overview")} title="Overview"><span className="nav-icon" aria-hidden="true">▦</span><span className="nav-label">Overview</span></button>
         <button className={tab === "donations" ? "active" : ""} onClick={() => openTab("donations")} title="Donations"><span className="nav-icon" aria-hidden="true">₹</span><span className="nav-label">Donations</span></button>
         <button className={tab === "content" ? "active" : ""} onClick={() => openTab("content")} title="Content"><span className="nav-icon" aria-hidden="true">Aa</span><span className="nav-label">Content</span></button>
+        <button className={tab === "notification" ? "active" : ""} onClick={() => openTab("notification")} title="Notifications"><span className="nav-icon" aria-hidden="true">◉</span><span className="nav-label">Notifications</span></button>
         <button className={tab === "causes" ? "active" : ""} onClick={() => openTab("causes")} title="Causes"><span className="nav-icon" aria-hidden="true">♥</span><span className="nav-label">Causes</span></button>
         <button className={tab === "programs" ? "active" : ""} onClick={() => openTab("programs")} title="Programs"><span className="nav-icon" aria-hidden="true">▣</span><span className="nav-label">Programs</span></button>
         <button className={tab === "events" ? "active" : ""} onClick={() => openTab("events")} title="Events"><span className="nav-icon" aria-hidden="true">◷</span><span className="nav-label">Events</span></button>
@@ -247,6 +252,7 @@ export default function AdminDashboard() {
           <div className="dashboard-table-card"><h2>Recent donations</h2><DonationTable donations={overview.recent} onChanged={refreshOverview} /></div>
         </>}
         {tab === "donations" && <><div className="dashboard-heading"><div><p className="eyebrow">Records</p><h1>Donations</h1></div></div><div className="dashboard-table-card"><DonationTable donations={donations} onChanged={refreshDonations}/></div></>}
+        {tab === "notification" && <NotificationManager initial={notification}/>}
         {tab === "content" && content && <>
           <div className="dashboard-heading"><div><p className="eyebrow">Website management</p><h1>Edit public content</h1></div><button className="button-primary" onClick={saveContent} disabled={saveStatus === "saving"}>{saveStatus === "saving" ? "Saving…" : "Save changes"}</button></div>
           <div className="content-editor">

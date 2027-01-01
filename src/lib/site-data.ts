@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import type { GalleryPageData } from "./gallery";
+import type { HomeNotice } from "./home-notification";
 
 type Summary = { id: string; title: string; slug: string; description: string };
 type Cause = Summary & {
@@ -17,6 +18,7 @@ type Resource = {
 
 
 export type HomeData = {
+  notification?: HomeNotice | null;
   total: number; programs: number; events: number;
   causes: Omit<Cause, "content" | "location">[];
 };

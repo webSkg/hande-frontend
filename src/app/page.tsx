@@ -4,6 +4,7 @@ import { ShieldCheck, Landmark, FileCheck2 } from "lucide-react";
 import { getHomeData, type HomeData } from "@/lib/site-data";
 import { responsiveImage } from "@/lib/responsive-image";
 import HeroSlideshow from "@/components/HeroSlideshow";
+import HomeNotification from "@/components/HomeNotification";
 
 
 export default function Home() {
@@ -161,7 +162,11 @@ export default function Home() {
 }
 
 async function PublishedCampaigns() {
-  return <Campaigns data={await getHomeData()} />;
+  const data = await getHomeData();
+  return <>
+    <Campaigns data={data} />
+    {data?.notification && <HomeNotification key={data.notification.startsAt} notice={data.notification} />}
+  </>;
 }
 
 function Campaigns({ data, pending = false }: { data: HomeData | null; pending?: boolean }) {
